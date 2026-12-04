@@ -2,6 +2,8 @@
 
 **Know exactly when to look.** Peek follows a cricket match for you while you get on with your evening, and pings you only when it's worth looking up. When you come back, it tells you what you missed.
 
+**Live demo: [peek-cricket.vercel.app](https://peek-cricket.vercel.app)**. Pick a match, tell Peek when to ping you, lock the phone, then tap "I'm back".
+
 ![Lock screen with Peek pings during the IPL 2023 final](docs/screenshots/pings.png)
 
 ## The problem

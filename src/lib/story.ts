@@ -152,6 +152,12 @@ function chaseFacts(tl: MatchTimeline, b: Snapshot) {
   };
 }
 
+/** Keep the first two and the latest moments of a long list, saying how many were skipped. */
+function trimMoments(list: string[], max: number) {
+  if (list.length <= max) return list;
+  return [...list.slice(0, 2), `(${list.length - max + 1} more moments)`, ...list.slice(-(max - 3))];
+}
+
 export function catchupDigest(tl: MatchTimeline, from: number, to: number, side: string): CatchupDigest {
   const a = tl.snapshots[from];
   const b = tl.snapshots[to];
@@ -161,12 +167,16 @@ export function catchupDigest(tl: MatchTimeline, from: number, to: number, side:
   const wicketNames: string[] = [];
   const milestones: string[] = [];
   const notes: string[] = [];
-  const events: string[] = [];
+  // key moments per innings, so a whole-match catch-up never mixes up who batted when
+  const byInn: [string[], string[]] = [[], []];
+  let inningsBreak: string | null = null;
   let swing: { d: number; s: Snapshot } | null = null;
   let peak: Snapshot | null = null;
   let prevP = a.pFirst;
   for (const s of span) {
     const team = short(s.battingTeam);
+    const tag = `${s.inn === 0 ? "1st innings" : "Chase"} (${team} batting) ${s.label}`;
+    const events = byInn[s.inn];
     boundaries[team] ??= { fours: 0, sixes: 0 };
     if (s.event.kind === "four") boundaries[team].fours++;
     if (s.event.kind === "six") boundaries[team].sixes++;
@@ -180,11 +190,11 @@ export function catchupDigest(tl: MatchTimeline, from: number, to: number, side:
     if (s.event.note) notes.push(s.event.note);
     // fours count only when they mattered (tight moments, or the ball that ended it), so a winning four is never lost
     const keyFour = s.event.kind === "four" && (s.tension >= 40 || s.matchOver || s === b);
-    if (s.event.kind === "wicket") events.push(`${team} ${s.label}: WICKET ${wickets[wickets.length - 1]}`);
+    if (s.event.kind === "wicket") events.push(`${tag}: WICKET ${wickets[wickets.length - 1]}`);
     else if (s.event.kind === "six" || keyFour || s.event.milestone || s.event.note || s === b)
-      events.push(`${team} ${s.label}: ${s.event.text}${s.event.milestone ? ` (${s.event.milestone})` : ""}${s.event.note ? ` [${s.event.note}]` : ""}. Score ${s.score}/${s.wickets}`);
+      events.push(`${tag}: ${s.event.text}${s.event.milestone ? ` (${s.event.milestone})` : ""}${s.event.note ? ` [${s.event.note}]` : ""}. Score ${s.score}/${s.wickets}`);
     // after the ball itself, so "innings ended" never comes before the wicket that ended it; the match end is in result
-    if (s.event.inningsEnd && !s.matchOver) events.push(`Innings break: ${team} finished on ${inningsTotal(s)}`);
+    if (s.event.inningsEnd && !s.matchOver) inningsBreak = `INNINGS BREAK: ${team} finished on ${inningsTotal(s)}`;
     const d = Math.abs(s.pFirst - prevP);
     if (!s.matchOver && (!swing || d > swing.d)) swing = { d, s };
     prevP = s.pFirst;
@@ -196,13 +206,15 @@ export function catchupDigest(tl: MatchTimeline, from: number, to: number, side:
     before: situationLine(a, tl),
     now: situationLine(b, tl),
     inningsChanged: a.inn !== b.inn,
-    events: events.length > 14 ? [...events.slice(0, 4), `(${events.length - 12} more moments)`, ...events.slice(-8)] : events,
+    events: a.inn === b.inn
+      ? trimMoments(byInn[b.inn], 14)
+      : [...trimMoments(byInn[0], 6), ...(inningsBreak ? [inningsBreak] : []), ...trimMoments(byInn[1], 9)],
     wickets,
     wicketNames,
     boundaries,
     milestones,
     notes,
-    biggestSwing: swing && swing.d > 0.06 ? `${swing.s.label}: ${swing.s.event.text} (win chance moved ${Math.round(swing.d * 100)} pts)` : null,
+    biggestSwing: swing && swing.d > 0.06 ? `${swing.s.inn === 0 ? "1st innings" : "Chase"} ${swing.s.label}: ${swing.s.event.text} (win chance moved ${Math.round(swing.d * 100)} pts)` : null,
     peakTension: peak ? { at: peak.label, value: peak.tension, what: peak.event.text } : null,
     fanTeamWinChance: { before: myWinPct(a, tl, side), now: myWinPct(b, tl, side) },
     currentBatters: [b.striker, b.nonStriker].filter((x) => x && !x.out).map((x) => `${x!.name} ${x!.runs}(${x!.balls})`),

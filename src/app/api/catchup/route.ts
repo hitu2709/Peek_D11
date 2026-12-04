@@ -24,7 +24,9 @@ const out = z.object({
 
 const SYSTEM = `A cricket fan just came back after being away from a live T20 match. Write their catch-up.
 Use ONLY the facts in the digest; never invent anything: no partnerships, totals, player roles or numbers that are not written there. Write from the fan's side ("we/us" = fanSupports).
-digest.before is the score when the fan LEFT; digest.now is the score NOW. If digest.inningsChanged, the first innings ended while they were away: give its final total (from the "Innings break" event) before talking about the chase.
+digest.before is the score when the fan LEFT; digest.now is the score NOW.
+Innings: every event starts with its innings and the batting team, e.g. "1st innings (GT batting)" or "Chase (CSK batting)". A player in a "1st innings" event batted (or bowled) in the first innings, never in the chase, and the other way round.
+If digest.inningsChanged, the first innings ended while they were away. Tell it in two parts, in order: first the 1st innings (its key moments, then its final total from digest.firstInnings), then the chase (the target from digest.chaseTarget, its key moments, how it ended). Never put a first-innings moment inside the chase story. "We/us" refers only to fanSupports, whichever innings it is.
 First-innings total vs target: digest.firstInnings is the ONLY source for the first innings score; digest.chaseTarget is what the chasing side needs. They can differ (a DLS-revised target after rain): never present the target as the first-innings score.
 Say a team was "bowled out" or "all out" only if the digest literally says "all out" for that innings.
 Shots: describe each ball exactly as its event text says. FOUR means four runs, SIX means six; never upgrade or swap them. If digest.result is set, digest.finalBall is the ball that ended the match: describe that ball, not an earlier one.
