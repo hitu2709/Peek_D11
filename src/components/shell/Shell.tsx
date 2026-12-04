@@ -238,6 +238,15 @@ export function TopBar({ p, view, onMenu }: { p: Peek; view: View; onMenu: () =>
               <span className="text-xs text-dim">Speed</span>
               <Segmented size="sm" label="Replay speed" value={p.speedIdx} onChange={p.setSpeedIdx} options={SPEEDS.map((s, i) => ({ value: i, label: s.label }))} />
             </div>
+            {/* phones and tablets: no room for the segmented control, so one tap cycles the speed */}
+            <button
+              onClick={() => p.setSpeedIdx((p.speedIdx + 1) % SPEEDS.length)}
+              className={cn(btn.soft, "h-11 min-w-11 px-2.5 text-sm font-semibold tabular xl:hidden")}
+              aria-label={`Replay speed ${SPEEDS[p.speedIdx].label}, tap to change`}
+              title="Replay speed"
+            >
+              {SPEEDS[p.speedIdx].label}
+            </button>
             <button onClick={p.restart} className={cn(btn.ghost, "hidden h-11 w-11 sm:inline-flex")} aria-label="Restart match">
               <RotateCcw className="h-4 w-4" />
             </button>
